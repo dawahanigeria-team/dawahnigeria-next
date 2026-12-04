@@ -6,6 +6,7 @@ import { MdDownload, MdClose, MdCheckCircle, MdLock } from "react-icons/md";
 import { fetchDownloadLinks } from "../server/downloadActions";
 import { isPlayableUrl } from "@/features/player/playableUrl";
 import { capture, EVENTS } from "@/features/analytics/posthog";
+import { downloadHref } from "@/lib/mediaDownload";
 
 /**
  * The upstream returns a bare `"https:"` when it has no file for a format, and
@@ -123,9 +124,7 @@ export function DownloadButton({
     });
 
     const a = document.createElement("a");
-    a.href = url;
-    a.download = safeFileName(links.mp3_title || title);
-    a.rel = "noopener";
+    a.href = downloadHref(url, safeFileName(links.mp3_title || title));
     document.body.appendChild(a);
     a.click();
     a.remove();

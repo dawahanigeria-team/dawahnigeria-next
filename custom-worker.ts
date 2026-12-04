@@ -25,6 +25,7 @@ import {
   readCache,
   writeCache,
 } from "./src/lib/htmlCache";
+import { DOWNLOAD_PATH, serveMediaDownload } from "./src/lib/mediaDownload";
 
 // Mirrors the matcher `src/proxy.ts` used: skip Next internals, static assets,
 // metadata files, and the auth pages themselves (they run before login
@@ -120,6 +121,10 @@ async function handleRequest(
   if (url.hostname === "www.dawahnigeria.com") {
     url.hostname = "dawahnigeria.com";
     return Response.redirect(url, 308);
+  }
+
+  if (url.pathname === DOWNLOAD_PATH) {
+    return serveMediaDownload(request);
   }
 
   if (SKIP_PREFIXES.some((p) => url.pathname.startsWith(p))) {
