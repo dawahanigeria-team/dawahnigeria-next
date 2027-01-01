@@ -23,7 +23,7 @@ lecture audio itself, are not part of this repository.
 - [TanStack Query](https://tanstack.com/query) for server state
 - [Tailwind CSS](https://tailwindcss.com/) for styling
 - Deployed to [Cloudflare Workers](https://workers.cloudflare.com/) via [OpenNext](https://opennext.js.org/cloudflare)
-- Sentry, PostHog and Tawk.to for monitoring, analytics and support chat
+- PostHog and Tawk.to for monitoring, analytics and support chat
 
 ## Getting started
 

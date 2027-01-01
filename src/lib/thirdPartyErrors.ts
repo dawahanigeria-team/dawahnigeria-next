@@ -3,7 +3,7 @@
  *
  * Ported from the CRA `utils/thirdPartyErrors.js`. Tawk generates a steady
  * trickle of cookie/CORS/resource failures from inside its own iframes that we
- * can neither fix nor act on; without this filter they drown the Sentry issue
+ * can neither fix nor act on; without this filter they drown the error-tracking
  * feed. Deliberately narrow — a message pattern only matches when the file or
  * stack also points at Tawk, so app errors that merely mention cookies survive.
  */
@@ -48,9 +48,7 @@ export function isTawkError({
 /**
  * The subset of a captured exception these checks need.
  *
- * Deliberately structural rather than imported from either SDK: PostHog's
- * `$exception_list` entries and Sentry's `event.exception.values` entries
- * agree on `value` and `stacktrace.frames`, so one shape serves both reporters.
+ * Structural rather than imported, so these checks do not depend on posthog-js.
  */
 export type CapturedException = {
   type?: unknown;
@@ -82,8 +80,6 @@ const OPAQUE_CROSS_ORIGIN_MESSAGE = /^Script error\.?$/;
  * Nothing in this app can be cross-origin: its chunks are same-origin, and
  * posthog-js loads its own extensions with `crossOrigin="anonymous"`. So a
  * report matching this shape is never ours, and never actionable.
- * `@sentry/core` drops it in its default `eventFilters` for the same reason;
- * this is the equivalent for PostHog, which ships no such default.
  *
  * The stack check keeps the match narrow: a genuine same-origin throw always
  * arrives with frames, so it survives even if it somehow carried this message.
@@ -116,10 +112,6 @@ function framesToStack(exception: CapturedException): string {
 
 /**
  * True for an exception thrown inside the embedded Tawk.to widget.
- *
- * The PostHog-shaped counterpart of the check `instrumentation-client.ts`
- * already applies to Sentry, so both reporters hold the same line on the same
- * third party rather than one seeing noise the other hides.
  *
  * Tawk's frames arrive with `in_app: true` — it is loaded as a classic script
  * into this page, so nothing in the frame metadata distinguishes it. The path
@@ -214,9 +206,7 @@ export function isStreamedMarkupTampering(
 /**
  * MetaMask's extension injects `scripts/inpage.js` into every page and rejects
  * "MetaMask extension not found" when it cannot reach its own background page.
- * This app has no wallet code. The frame cannot carry the evidence: Sentry's
- * Next.js integration rewrites the `chrome-extension://` origin to `app://`
- * before `beforeSend` runs, so the match is on the name instead.
+ * This app has no wallet code.
  */
 const WALLET_EXTENSION_PATTERN = /\bMetaMask\b/;
 
@@ -230,7 +220,7 @@ export function isWalletExtensionError(
 /**
  * EIP-1193 provider error codes (user rejected, unauthorized, unsupported,
  * disconnected). Wallet extensions reject with a plain `{ code, message }`
- * object, not an Error, which Sentry reports only as "Object captured as
+ * object, not an Error, which is reported only as "Object captured as
  * exception with keys: code, message". This app has no wallet code.
  */
 const WALLET_PROVIDER_CODES = new Set([4001, 4100, 4200, 4900, 4901]);
@@ -246,7 +236,7 @@ export function isWalletProviderRejection(original: unknown): boolean {
   );
 }
 
-/** Reports that no code in this repo can cause or fix. Sentry's `beforeSend` uses it. */
+/** Reports that no code in this repo can cause or fix. */
 export function isUnactionableClientError(
   exception: CapturedException | undefined,
 ): boolean {

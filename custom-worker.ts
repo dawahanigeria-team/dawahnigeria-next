@@ -26,6 +26,7 @@ import {
   writeCache,
 } from "./src/lib/htmlCache";
 import { DOWNLOAD_PATH, serveMediaDownload } from "./src/lib/mediaDownload";
+import { isPostHogProxyPath, posthogProxyRequest } from "./src/lib/posthogProxy";
 
 // Mirrors the matcher `src/proxy.ts` used: skip Next internals, static assets,
 // metadata files, and the auth pages themselves (they run before login
@@ -78,34 +79,13 @@ function withSetCookies(response: Response, cookies: string[]): Response {
   return cloned;
 }
 
-/**
- * Sentry's browser profiler only runs if the document that loaded the JS was
- * served with `Document-Policy: js-profiling` — without it the integration
- * initialises and silently collects nothing.
- *
- * Applied to HTML documents only. Static assets and RSC flight payloads never
- * start a profiler, and the early `Response.redirect` has no Content-Type so it
- * falls straight through. Added on the way out rather than per-branch so the
- * cached-HTML path picks it up too, and so the header is not what gets stored
- * in the Cache API entry.
- */
-function withProfilingPolicy(response: Response): Response {
-  if (!response.headers.get("Content-Type")?.includes("text/html")) {
-    return response;
-  }
-  // Headers on a handler response are immutable; clone to set one.
-  const cloned = new Response(response.body, response);
-  cloned.headers.set("Document-Policy", "js-profiling");
-  return cloned;
-}
-
 const worker = {
   async fetch(
     request: Request,
     env: CloudflareEnv,
     ctx: ExecutionContext,
   ): Promise<Response> {
-    return withProfilingPolicy(await handleRequest(request, env, ctx));
+    return handleRequest(request, env, ctx);
   },
 };
 
@@ -125,6 +105,10 @@ async function handleRequest(
 
   if (url.pathname === DOWNLOAD_PATH) {
     return serveMediaDownload(request);
+  }
+
+  if (isPostHogProxyPath(url.pathname)) {
+    return fetch(posthogProxyRequest(request));
   }
 
   if (SKIP_PREFIXES.some((p) => url.pathname.startsWith(p))) {

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 
+import { captureError } from "@/features/analytics/posthog";
 import { AuthHeading, AuthSubmitButton } from "@/features/auth/AuthFields";
 
 /**
@@ -27,16 +28,7 @@ export default function AuthError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  useEffect(() => {
-    // Imported lazily, matching instrumentation.ts: a static `@sentry/nextjs`
-    // import is evaluated when the *server* bundle initialises too (this file is
-    // SSR'd), and the Node SDK compiles a Wasm module lexer at module scope —
-    // which Cloudflare Workers refuse, producing an unhandledRejection that can
-    // take the isolate down on a cold start.
-    void import("@sentry/nextjs").then((Sentry) => {
-      Sentry.captureException(error);
-    });
-  }, [error]);
+  useEffect(() => captureError(error), [error]);
 
   return (
     <div className="flex w-full flex-col">

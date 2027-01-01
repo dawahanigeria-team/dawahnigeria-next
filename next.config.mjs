@@ -1,6 +1,5 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { withSentryConfig } from "@sentry/nextjs";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -12,6 +11,9 @@ initOpenNextCloudflareForDev();
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // This repository is public, so the maps reveal nothing new. PostHog fetches
+  // them to turn minified stack traces back into source lines.
+  productionBrowserSourceMaps: true,
   // Two lockfiles exist in the monorepo (CRA root + next-app); pin the workspace
   // root so Next stops warning and traces from the right dir.
   outputFileTracingRoot: __dirname,
@@ -51,29 +53,4 @@ const nextConfig = {
   },
 };
 
-export default withSentryConfig(nextConfig, {
-  org: process.env.SENTRY_ORG,
-  project: process.env.SENTRY_PROJECT,
-  // Source-map upload only happens where an auth token exists (CI). Local and
-  // preview builds skip it rather than failing.
-  authToken: process.env.SENTRY_AUTH_TOKEN,
-  silent: !process.env.CI,
-  // Strip source maps from the client bundle after upload so they aren't
-  // publicly served.
-  widenClientFileUpload: true,
-  // Routes Sentry's browser requests through the app's own origin so ad/tracker
-  // blockers don't silently drop error reports.
-  tunnelRoute: "/monitoring",
-  // Sentry's build-time plugin injects its auto-instrumentation wrapper into
-  // the server output, and that wrapper pulls in a code transformer which
-  // compiles a Wasm module lexer at module scope. Cloudflare Workers refuse
-  // runtime Wasm compilation, so it rejected unhandled on every request.
-  //
-  // Nothing is lost: instrumentation.ts already disables the server SDK on
-  // Workers, so this auto-instrumentation had no working backend to report to.
-  // Browser-side Sentry, tunnelRoute and source-map upload are unaffected.
-  autoInstrumentServerFunctions: false,
-  autoInstrumentMiddleware: false,
-  autoInstrumentAppDirectory: false,
-
-});
+export default nextConfig;

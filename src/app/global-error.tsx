@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { Nunito_Sans } from "next/font/google";
+import { captureError, initPostHog } from "@/features/analytics/posthog";
 import { ThemeScript } from "@/features/dawahcast/components/site-shell/ThemeScript";
 import "./globals.css";
 
@@ -15,8 +16,8 @@ import "./globals.css";
  * shell's Nunito Sans); the per-route pairings aren't worth the weight on a
  * page that exists to apologise.
  *
- * Without this file `@sentry/nextjs` warns on every build and React rendering
- * errors never reach Sentry.
+ * The analytics provider lives in that layout too, so it starts PostHog itself;
+ * without that, errors that crash the whole page would never be reported.
  */
 
 const nunito = Nunito_Sans({
@@ -34,14 +35,8 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Imported lazily, matching instrumentation.ts: a static `@sentry/nextjs`
-    // import is evaluated when the *server* bundle initialises too (this file is
-    // SSR'd), and the Node SDK compiles a Wasm module lexer at module scope —
-    // which Cloudflare Workers refuse, producing an unhandledRejection that can
-    // take the isolate down on a cold start.
-    void import("@sentry/nextjs").then((Sentry) => {
-      Sentry.captureException(error);
-    });
+    initPostHog();
+    captureError(error);
   }, [error]);
 
   return (

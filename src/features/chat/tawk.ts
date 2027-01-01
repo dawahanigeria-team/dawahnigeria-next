@@ -34,7 +34,7 @@ function isDoNotTrackEnabled(): boolean {
  *
  * Tawk drops cookies and writes to both storages; loading it for a visitor who
  * has signalled otherwise is what produced the "Unable to store cookie" noise
- * the CRA Sentry config had to filter. Bail out before injecting instead.
+ * the CRA error reporter had to filter. Bail out before injecting instead.
  */
 export function shouldLoadTawkWidget(): boolean {
   if (typeof window === "undefined" || typeof navigator === "undefined") {
