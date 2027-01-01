@@ -4,6 +4,8 @@ import type { CaptureResult, PostHog } from "posthog-js";
 import {
   isOpaqueCrossOriginError,
   isTawkException,
+  isUnactionableClientError,
+  isWalletProviderRejection,
   type CapturedException,
 } from "@/lib/thirdPartyErrors";
 import { EVENTS, type EventName, type EventProperties } from "./events";
@@ -33,6 +35,8 @@ const POSTHOG_UI_HOST = process.env.NEXT_PUBLIC_POSTHOG_UI_HOST;
 let ph: PostHog | null = null;
 let loading = false;
 const pending: Array<(p: PostHog) => void> = [];
+/** Bounds the queue if the SDK is blocked and never arrives. */
+const MAX_PENDING = 100;
 
 function withPostHog(fn: (p: PostHog) => void) {
   if (ph) {
@@ -50,18 +54,7 @@ export function isEnabled(): boolean {
 }
 
 /**
- * Drops exception reports that carry no information to act on.
- *
- * PostHog's exception autocapture reads `window.onerror` directly and, unlike
- * `@sentry/core` — which filters `/^Script error\.?$/` in its shipped
- * `eventFilters` — has no default filter, so a cross-origin throw arrives here
- * as an issue with no message, file, line or frame. This app already filters
- * third-party noise out of Sentry in `instrumentation-client.ts`; the two
- * reporters diverging is what let these reach the issue feed.
- *
- * Two things are dropped, both already suppressed on the Sentry side:
- *   - the opaque cross-origin sentinel, which carries nothing to debug;
- *   - throws from inside the Tawk.to widget, which we cannot fix.
+ * Drops exception reports that no code in this repo can cause or fix.
  *
  * Only `$exception` is inspected: `before_send` runs on every captured event,
  * and this must stay a cheap early return for pageviews and autocapture.
@@ -76,7 +69,9 @@ function dropUnactionableExceptions(
 
   const unactionable = exceptions.some(
     (exception) =>
-      isOpaqueCrossOriginError(exception) || isTawkException(exception),
+      isOpaqueCrossOriginError(exception) ||
+      isTawkException(exception) ||
+      isUnactionableClientError(exception),
   );
 
   return unactionable ? null : event;
@@ -99,8 +94,8 @@ export function initPostHog() {
     .then(({ default: posthog }) => {
       posthog.init(key, {
         api_host: host,
-        // api_host is the first-party managed proxy. Keep ui_host pointed at
-        // the real EU PostHog app so toolbar and dashboard links still work.
+        // api_host is the same-origin proxy in custom-worker.ts. Keep ui_host pointed at
+        // the real PostHog app so toolbar and dashboard links still work.
         ui_host: uiHost,
         // Pageviews are captured manually by <PageViewTracker>. The App Router
         // navigates without a document load, and posthog's own history hook would
@@ -110,21 +105,13 @@ export function initPostHog() {
         capture_pageleave: true,
         autocapture: true,
 
-        // Session replay is Sentry's job here, not PostHog's — two tools were
-        // recording the same sessions.
-        //
-        // Sentry won that comparison on measurement, not preference: removing
-        // Sentry.replayIntegration() and rebuilding changes the client bundle by
-        // zero bytes, because the replay code ships inside @sentry/nextjs
-        // whether it is called or not. PostHog's recorder is a separate 63KB
-        // download that exists only to record, and then uploads continuously for
-        // the whole visit. One of the two was free and the other was not.
-        //
-        // Sentry also keeps a replay for *every* error
-        // (replaysOnErrorSampleRate 1.0), which is the thing replays are
-        // actually watched for. PostHog keeps autocapture and events, so
-        // funnels and product analytics are unaffected — only the video goes.
-        disable_session_recording: true,
+        // Everything a visitor reads or types is masked before it leaves the
+        // browser: pages render signed-in users' names, emails and playlists.
+        session_recording: { maskAllInputs: true, maskTextSelector: "*" },
+
+        // instrumentation-client.ts already listens for uncaught errors, from
+        // before this SDK loads. Autocapture would report each one twice.
+        capture_exceptions: false,
 
         // Surveys ship a 33KB bundle to every visitor. The only survey on the
         // project is an unlaunched NPS draft (start_date null, targeting flag
@@ -158,6 +145,16 @@ export function initPostHog() {
       loading = false;
       pending.length = 0;
     });
+}
+
+/** Safe to call at any time: errors raised before the SDK loads are queued. */
+export function captureError(error: unknown) {
+  if (isWalletProviderRejection(error)) return;
+  const timestamp = new Date();
+  const send = (p: PostHog) =>
+    p.captureException(error, { occurred_at: timestamp.toISOString() });
+  if (ph) send(ph);
+  else if (POSTHOG_KEY && pending.length < MAX_PENDING) pending.push(send);
 }
 
 export function capture(event: EventName, properties: EventProperties = {}) {

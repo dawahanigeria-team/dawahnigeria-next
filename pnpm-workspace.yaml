@@ -2,11 +2,10 @@
 # supply-chain measure, and refuses to install at all while any entry here is
 # unresolved — so every one of these needs an explicit true/false.
 #
-# The four set to `true` all install a platform-specific native binary that the
+# The three set to `true` all install a platform-specific native binary that the
 # package is useless without. core-js is `false`: its postinstall only prints a
 # funding banner, so there is no reason to run arbitrary code for it.
 allowBuilds:
-  '@sentry/cli': true # downloads the sentry-cli binary (source-map upload)
   core-js: false # postinstall is a funding banner only
   esbuild: true # platform binary; bundling fails without it
   unrs-resolver: true # native resolver used by eslint-plugin-import

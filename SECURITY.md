@@ -53,7 +53,7 @@ them will be closed as out of scope:
 
 - `API_PROJECT_ID` — a public API header, also shipped in the mobile app
 - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` — an OAuth **client** id, public by design
-- `NEXT_PUBLIC_SENTRY_DSN` / `NEXT_PUBLIC_POSTHOG_KEY` — browser-side keys,
+- `NEXT_PUBLIC_POSTHOG_KEY` — a browser-side key,
   intended to ship in the client bundle
 
 Anything prefixed `NEXT_PUBLIC_` is, by definition, in the client bundle. Real
