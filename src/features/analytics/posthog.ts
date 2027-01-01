@@ -300,6 +300,27 @@ export function trackSearch(
   });
 }
 
+export type SearchResultClick = {
+  query: string;
+  resultId: string;
+  resultTitle: string;
+  resultType: string;
+  /** 1-based place in the list on this page. */
+  position: number;
+  page: number;
+};
+
+export function trackSearchResultClick(click: SearchResultClick) {
+  capture(EVENTS.SEARCH_RESULT_CLICKED, {
+    search_query: click.query,
+    result_id: click.resultId,
+    result_title: click.resultTitle,
+    result_type: click.resultType,
+    result_position: click.position,
+    result_page: click.page,
+  });
+}
+
 export function trackPlaylistCreate(playlistName: string) {
   capture(EVENTS.PLAYLIST_CREATED, { playlist_name: playlistName });
 }
@@ -314,5 +335,16 @@ export function trackAddToPlaylist(
     lecture_title: item.title,
     playlist_id: playlistId,
     playlist_name: playlistName,
+  });
+}
+
+export function trackRemoveFromPlaylist(
+  item: { id: string; title: string },
+  playlistId: string,
+) {
+  capture(EVENTS.LECTURE_REMOVED_FROM_PLAYLIST, {
+    lecture_id: item.id,
+    lecture_title: item.title,
+    playlist_id: playlistId,
   });
 }

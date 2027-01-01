@@ -79,7 +79,12 @@ export async function createPlaylistAction(
 }
 
 export type AddTrackResult =
-  | { ok: true; message: string }
+  | {
+      ok: true;
+      message: string;
+      /** False when the lecture was already in the playlist. */
+      added: boolean;
+    }
   | { ok: false; code: "unauthenticated" | "upstream" | "network"; message: string };
 
 /**
@@ -102,9 +107,9 @@ export async function addAudioToPlaylistAction(input: {
     };
   }
 
-  let response: unknown;
+  let response: { success?: boolean; message?: string } | null = null;
   try {
-    response = await apiUser.post(
+    response = await apiUser.post<{ success?: boolean; message?: string }>(
       "/playlistApi.php",
       {
         action: "add_playlist_audio",
@@ -134,16 +139,22 @@ export async function addAudioToPlaylistAction(input: {
     };
   }
 
+  if (response?.success === false) {
+    return {
+      ok: false,
+      code: "upstream",
+      message: "Couldn't add to the playlist. Please try again.",
+    };
+  }
+
   // Bust the playlist detail page (the new track should appear) and library
   // grid (count may have changed).
   revalidatePath(`/dawahcast/pl/${input.playlistId}`);
   revalidatePath("/dawahcast/library");
 
-  const message =
-    (response && typeof response === "object" && typeof (response as { message?: unknown }).message === "string"
-      ? (response as { message: string }).message
-      : "Added to playlist");
-  return { ok: true, message };
+  const message = response?.message ?? "Added to playlist";
+  // The API reports a duplicate as a success; only its message tells them apart.
+  return { ok: true, message, added: !/already/i.test(message) };
 }
 
 export type RemoveTrackResult =

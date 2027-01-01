@@ -301,7 +301,13 @@ export default async function SearchPage({
             <>
               <div className="overflow-hidden rounded-lg border border-border">
                 {results.map((item, idx) => (
-                  <SearchResultRow key={(item._id as { $oid?: string })?.$oid || `${item.id}-${idx}`} item={item} />
+                  <SearchResultRow
+                    key={(item._id as { $oid?: string })?.$oid || `${item.id}-${idx}`}
+                    item={item}
+                    query={query}
+                    position={idx + 1}
+                    page={page}
+                  />
                 ))}
               </div>
 

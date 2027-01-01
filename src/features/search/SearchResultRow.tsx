@@ -1,8 +1,8 @@
-import Link from "next/link";
 import Image from "next/image";
 import { FaPlay, FaEye } from "react-icons/fa";
 import { ROUTES } from "@/lib/routes";
 import { formatLectureDate } from "@/lib/formatLectureDate";
+import { SearchResultLink } from "./SearchResultLink";
 import type { SearchItem } from "./server";
 
 function hrefForResult(type: string | undefined, id: string | number): string {
@@ -50,7 +50,14 @@ function resultImage(item: SearchItem): string | undefined {
   );
 }
 
-export function SearchResultRow({ item }: { item: SearchItem }) {
+type Props = {
+  item: SearchItem;
+  query: string;
+  position: number;
+  page: number;
+};
+
+export function SearchResultRow({ item, query, position, page }: Props) {
   const type = item.type;
   const id = (item.id ?? "") as string | number;
   const title = item.mp3_title || item.title || item.name || "Untitled";
@@ -62,8 +69,16 @@ export function SearchResultRow({ item }: { item: SearchItem }) {
   const img = resultImage(item);
 
   return (
-    <Link
+    <SearchResultLink
       href={hrefForResult(type, id)}
+      result={{
+        query,
+        resultId: String(id),
+        resultTitle: title,
+        resultType: (type || "lecture").toLowerCase(),
+        position,
+        page,
+      }}
       className="group flex gap-3 border-b border-border p-3 transition-colors hover:bg-hover sm:gap-4 sm:p-4"
     >
       <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded bg-muted sm:h-20 sm:w-20">
@@ -116,6 +131,6 @@ export function SearchResultRow({ item }: { item: SearchItem }) {
           </div>
         </div>
       </div>
-    </Link>
+    </SearchResultLink>
   );
 }

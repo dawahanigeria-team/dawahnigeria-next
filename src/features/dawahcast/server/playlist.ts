@@ -7,6 +7,7 @@ export type Playlist = {
   description: string | undefined;
   image: string | undefined;
   owner: string | undefined;
+  ownerId: string | undefined;
   /** Comma-separated lecture nids referenced by the playlist. */
   lectureIds: string;
   raw: Record<string, unknown>;
@@ -21,6 +22,7 @@ type PlaylistRaw = Record<string, unknown> & {
   playlist_image?: string;
   image?: string;
   username?: string;
+  user_id?: string | number;
   lecture_ids?: string;
   lec_ids?: string;
 };
@@ -69,6 +71,7 @@ export async function getPlaylist(id: string): Promise<Playlist | null> {
       (raw as Record<string, unknown>).img ||
       raw.image) as string | undefined,
     owner: raw.username as string | undefined,
+    ownerId: raw.user_id === undefined ? undefined : String(raw.user_id),
     lectureIds,
     raw,
   };
