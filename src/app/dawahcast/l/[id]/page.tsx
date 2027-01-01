@@ -22,6 +22,7 @@ import { CommentSection } from "@/features/comments/CommentSection";
 import { formatReleaseDate } from "@/lib/formatLectureDate";
 import type { PlayerTrack } from "@/features/player/types";
 import { ROUTES } from "@/lib/routes";
+import { LectureViewTracker } from "@/features/analytics/LectureViewTracker";
 import { ShareLinks } from "@/lib/ShareLinks";
 import {
   OG_FALLBACK_IMAGE,
@@ -132,6 +133,12 @@ export default async function LectureDetailPage({
   return (
     <div className="flex w-full flex-col px-[3%] pb-16 pt-8">
       <ShareLinks path={ROUTES.lecture(id)} />
+      <LectureViewTracker
+        id={lecture.id}
+        title={lecture.title}
+        lecturer={lecture.lecturer}
+        category={lecture.categoryName}
+      />
       <JsonLd
         data={{
           "@context": "https://schema.org",

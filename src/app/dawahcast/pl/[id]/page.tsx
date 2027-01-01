@@ -182,7 +182,7 @@ export default async function PlaylistDetailPage({
             favoritedAudioIds={favoriteAudioIds}
             userPlaylists={userPlaylists}
             removableFromPlaylistId={
-              session && playlist.owner === session.user.username ? id : undefined
+              session && playlist.ownerId === String(session.user.id) ? id : undefined
             }
           />
       </section>

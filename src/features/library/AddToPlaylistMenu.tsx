@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { BsPlus, BsCheck2 } from "react-icons/bs";
+import { trackAddToPlaylist } from "@/features/analytics/posthog";
 import { addAudioToPlaylistAction, type AddTrackResult } from "./actions";
 import type { UserPlaylist } from "./server";
 
 type Props = {
   audioId: string | number;
   playlists: UserPlaylist[];
-  /** Used in the menu button's aria-label. */
+  /** The lecture title: names the menu button and the analytics event. */
   label: string;
 };
 
@@ -51,6 +52,13 @@ export function AddToPlaylistMenu({ audioId, playlists, label }: Props) {
       });
       setPendingPlaylistId(null);
       if (result.ok) {
+        if (result.added) {
+          trackAddToPlaylist(
+            { id: String(audioId), title: label },
+            String(playlist.id),
+            playlist.name,
+          );
+        }
         setFeedback({ kind: "ok", message: result.message });
         setOpen(false);
       } else {
