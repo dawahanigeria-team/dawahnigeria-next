@@ -10,3 +10,9 @@ allowBuilds:
   esbuild: true # platform binary; bundling fails without it
   unrs-resolver: true # native resolver used by eslint-plugin-import
   workerd: true # the Cloudflare Workers runtime binary
+# Google Fonts intermittently serves font URLs without a file extension, which
+# crashes next/font and fails the deploy. Fixed upstream in Next 16.4.3: delete
+# the patch and both settings below when upgrading past it.
+allowUnusedPatches: true
+patchedDependencies:
+  next@16.3.6: patches/next@16.3.6.patch
